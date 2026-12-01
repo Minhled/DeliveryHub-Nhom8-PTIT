@@ -1,0 +1,202 @@
+@startuml erd-tung-service
+hide circle
+hide methods
+skinparam linetype ortho
+skinparam packageStyle rectangle
+title ERD từng service (mỗi khung = 1 database riêng)
+' Quy ước: <<ref X>> = tham chiếu logic sang service X, KHÔNG có khóa ngoại thật
+
+package "Identity Service - identity_db" {
+  entity "users" as users {
+    * id : UUID <<PK>>
+    --
+    * phone : VARCHAR(15) <<UNIQUE>>
+    email : VARCHAR(100)
+    * password_hash : VARCHAR(255)
+    * role : ENUM(SENDER, DISPATCHER, DRIVER, ADMIN)
+    * status : ENUM(ACTIVE, LOCKED)
+    * created_at : TIMESTAMP
+  }
+  entity "customers" as customers {
+    * id : UUID <<PK>>
+    --
+    * user_id : UUID <<FK, UNIQUE>>
+    * full_name : VARCHAR(100)
+    * phone : VARCHAR(15)
+    email : VARCHAR(100)
+  }
+  users ||--o| customers
+}
+package "Shipment Service - shipment_db" {
+  entity "addresses" as addresses {
+    * id : UUID <<PK>>
+    --
+    * customer_id : UUID <<ref Identity>>
+    label : VARCHAR(50)
+    * contact_name : VARCHAR(100)
+    * contact_phone : VARCHAR(15)
+    * address_line : VARCHAR(255)
+    * ward : VARCHAR(100)
+    * province : VARCHAR(100)
+    lat : DECIMAL(9,6)
+    lng : DECIMAL(9,6)
+    * is_default : BOOLEAN
+  }
+  entity "shipments" as shipments {
+    * id : UUID <<PK>>
+    --
+    * code : VARCHAR(20) <<UNIQUE>>
+    * sender_id : UUID <<ref Identity>>
+    * sender_name : VARCHAR(100)
+    * sender_phone : VARCHAR(15)
+    * pickup_contact : VARCHAR(100)
+    * pickup_phone : VARCHAR(15)
+    * pickup_address : VARCHAR(255)
+    pickup_lat, pickup_lng : DECIMAL
+    * receiver_name : VARCHAR(100)
+    * receiver_phone : VARCHAR(15)
+    * delivery_address : VARCHAR(255)
+    delivery_lat, delivery_lng : DECIMAL
+    * service_type : ENUM(STANDARD, EXPRESS)
+    * shipping_fee : DECIMAL(12,0)
+    cod_amount : DECIMAL(12,0)
+    * status : ENUM(xem state machine)
+    cancel_reason : VARCHAR(255)
+    * created_at : TIMESTAMP
+    * updated_at : TIMESTAMP
+  }
+  entity "packages" as packages {
+    * id : UUID <<PK>>
+    --
+    * shipment_id : UUID <<FK>>
+    description : VARCHAR(255)
+    * weight_kg : DECIMAL(6,2)
+    length_cm, width_cm, height_cm : INT
+    declared_value : DECIMAL(12,0)
+  }
+  entity "processed_events" as pe_ship {
+    * event_id : UUID <<PK>>
+    --
+    * processed_at : TIMESTAMP
+  }
+  shipments ||--|{ packages
+}
+package "Pricing Service - pricing_db" {
+  entity "price_rules" as price_rules {
+    * id : UUID <<PK>>
+    --
+    * service_type : ENUM(STANDARD, EXPRESS)
+    * zone_type : ENUM(NOI_TINH, NOI_VUNG, LIEN_VUNG)
+    * min_weight_kg : DECIMAL(6,2)
+    * max_weight_kg : DECIMAL(6,2)
+    * base_fee : DECIMAL(12,0)
+    * extra_fee_per_kg : DECIMAL(12,0)
+    * effective_from : DATE
+    effective_to : DATE
+    * active : BOOLEAN
+  }
+}
+package "Driver Service - driver_db" {
+  entity "drivers" as drivers {
+    * id : UUID <<PK>>
+    --
+    * user_id : UUID <<ref Identity, UNIQUE>>
+    * full_name : VARCHAR(100)
+    * phone : VARCHAR(15)
+    * license_no : VARCHAR(20)
+    * status : ENUM(AVAILABLE, BUSY, OFF)
+    current_lat, current_lng : DECIMAL
+  }
+  entity "vehicles" as vehicles {
+    * id : UUID <<PK>>
+    --
+    driver_id : UUID <<FK>>
+    * plate_no : VARCHAR(15) <<UNIQUE>>
+    * type : ENUM(MOTORBIKE, VAN, TRUCK)
+    * max_weight_kg : DECIMAL(8,2)
+  }
+  drivers |o--o{ vehicles
+}
+package "Dispatch Service - dispatch_db" {
+  entity "shipment_jobs" as jobs {
+    * shipment_id : UUID <<PK, ref Shipment>>
+    --
+    * shipment_code : VARCHAR(20)
+    * pickup_address : VARCHAR(255)
+    pickup_lat, pickup_lng : DECIMAL
+    * total_weight_kg : DECIMAL(6,2)
+    * job_status : ENUM(WAITING, ASSIGNED, CLOSED)
+    * confirmed_at : TIMESTAMP
+  }
+  entity "assignments" as assignments {
+    * id : UUID <<PK>>
+    --
+    * shipment_id : UUID <<FK>>
+    * driver_id : UUID <<ref Driver>>
+    * assigned_by : UUID <<ref Identity>>
+    * type : ENUM(PICKUP, DELIVERY, RETURN)
+    * status : ENUM(PENDING_ACCEPT, ACCEPTED, REJECTED, CANCELLED, COMPLETED)
+    reject_reason : VARCHAR(255)
+    * assigned_at : TIMESTAMP
+    responded_at : TIMESTAMP
+  }
+  jobs ||--o{ assignments
+}
+package "Tracking Service - tracking_db" {
+  entity "tracking_events" as tracking_events {
+    * id : UUID <<PK>>
+    --
+    * shipment_code : VARCHAR(20) <<INDEX>>
+    * event_type : ENUM(CREATED, ASSIGNED, PICKED_UP, IN_TRANSIT, OUT_FOR_DELIVERY, DELIVERY_FAILED, RETURNING, DELIVERED, RETURNED, CANCELLED)
+    description : VARCHAR(255)
+    location_text : VARCHAR(255)
+    lat, lng : DECIMAL
+    actor_id : UUID <<ref Identity>>
+    * occurred_at : TIMESTAMP
+    * recorded_at : TIMESTAMP
+  }
+  entity "incidents" as incidents {
+    * id : UUID <<PK>>
+    --
+    * shipment_code : VARCHAR(20) <<INDEX>>
+    * reported_by : UUID <<ref Identity>>
+    * type : ENUM(HU_HONG, THAT_LAC, KHONG_LIEN_LAC, TU_CHOI_NHAN, KHAC)
+    * description : TEXT
+    * status : ENUM(OPEN, IN_PROGRESS, RESOLVED)
+    resolved_by : UUID <<ref Identity>>
+    resolution_note : TEXT
+    * created_at : TIMESTAMP
+    resolved_at : TIMESTAMP
+  }
+}
+package "Proof of Delivery Service - pod_db" {
+  entity "delivery_proofs" as proofs {
+    * id : UUID <<PK>>
+    --
+    * shipment_code : VARCHAR(20) <<UNIQUE>>
+    * driver_id : UUID <<ref Driver>>
+    * receiver_name : VARCHAR(100)
+    * method : ENUM(SIGNATURE, OTP, PHOTO)
+    signature_url : VARCHAR(500)
+    photo_url : VARCHAR(500)
+    * otp_verified : BOOLEAN
+    lat, lng : DECIMAL
+    * delivered_at : TIMESTAMP
+  }
+}
+package "Notification Service - notification_db" {
+  entity "notifications" as notifications {
+    * id : UUID <<PK>>
+    --
+    * source_event_id : UUID <<UNIQUE>>
+    * channel : ENUM(SMS, EMAIL, PUSH)
+    * destination : VARCHAR(100)
+    * template_code : VARCHAR(50)
+    * content : TEXT
+    * status : ENUM(PENDING, SENT, FAILED)
+    * retry_count : INT
+    * created_at : TIMESTAMP
+    sent_at : TIMESTAMP
+  }
+}
+@enduml

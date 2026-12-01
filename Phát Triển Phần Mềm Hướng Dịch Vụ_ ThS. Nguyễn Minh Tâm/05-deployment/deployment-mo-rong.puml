@@ -1,0 +1,41 @@
+@startuml deployment-mo-rong
+title Deployment - Hướng mở rộng khi chạy thật (nhiều máy chủ)
+node "Load Balancer\n(HTTPS, chứng chỉ SSL)" as LB <<server>>
+node "Node ứng dụng 1" as N1 <<server>> {
+  node "api-gateway #1" <<container>> as G1
+  node "shipment-svc #1" <<container>> as S1
+  node "tracking-svc #1" <<container>> as T1
+  node "pricing, identity,\ndriver, dispatch" <<container>> as O1
+}
+node "Node ứng dụng 2" as N2 <<server>> {
+  node "api-gateway #2" <<container>> as G2
+  node "shipment-svc #2" <<container>> as S2
+  node "tracking-svc #2" <<container>> as T2
+  node "pod-svc, notification-svc" <<container>> as O2
+}
+node "Node message" as NM <<server>> {
+  queue "RabbitMQ cluster" as MQ
+}
+node "Node dữ liệu" as ND <<server>> {
+  database "PostgreSQL\n(Shipment, Tracking:\ninstance riêng)" as PG
+  storage "Object Storage" as S3
+}
+LB --> G1
+LB --> G2
+G1 --> S1
+G1 --> T1
+G2 --> S2
+G2 --> T2
+N1 ..> MQ
+N2 ..> MQ
+N1 --> PG
+N2 --> PG
+O2 --> S3
+note bottom of N2
+  Tracking nhân bản nhiều nhất:
+  mỗi đơn có 5-8 mốc và người nhận
+  tra cứu liên tục.
+  Service không lưu trạng thái trong bộ nhớ
+  nên chạy thêm bản sao là được.
+end note
+@enduml

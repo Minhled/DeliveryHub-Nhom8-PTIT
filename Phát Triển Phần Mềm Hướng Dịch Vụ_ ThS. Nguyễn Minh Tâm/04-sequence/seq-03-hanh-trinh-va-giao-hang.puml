@@ -1,0 +1,69 @@
+@startuml seq-03-hanh-trinh-va-giao-hang
+title Giai đoạn 3: Tracking nhận mốc hành trình → người nhận xác nhận → POD lưu bằng chứng → Shipment hoàn tất
+autonumber
+skinparam sequenceMessageAlign center
+actor "Tài xế" as DR
+actor "Người nhận" as R
+participant "App tài xế" as App
+participant "API Gateway" as GW
+participant "Tracking" as T
+participant "Proof of Delivery" as POD
+storage "Object Storage" as OS
+queue "RabbitMQ" as MQ
+participant "Shipment" as S
+participant "Notification" as N
+== Cập nhật mốc hành trình (lặp lại cho mỗi mốc) ==
+loop PICKED_UP → IN_TRANSIT → OUT_FOR_DELIVERY
+  DR -> App : Bấm cập nhật mốc
+  App -> GW : POST /api/tracking-events\n{code, eventType, lat, lng, occurredAt}
+  GW -> T : POST /tracking-events
+  activate T
+  T -> T : Kiểm tra tài xế đúng là người được giao đơn
+  T -> T : INSERT tracking_event + outbox
+  T --> App : 201
+  deactivate T
+  T ->> MQ : TrackingEventRecorded {code, eventType, occurredAt}
+  par
+    MQ ->> S : TrackingEventRecorded
+    S -> S : Kiểm tra chuyển trạng thái hợp lệ\nrồi cập nhật status
+  else
+    MQ ->> N : TrackingEventRecorded
+    N -> N : Chỉ gửi SMS ở mốc quan trọng\n(PICKED_UP, OUT_FOR_DELIVERY)
+  end
+end
+== Tại nhà người nhận ==
+DR -> R : Giao hàng
+alt Người nhận đồng ý nhận
+  R -> App : Ký tên trên màn hình
+  DR -> App : Chụp ảnh kiện hàng
+  App -> GW : POST /api/proof-of-delivery\n(multipart: code, receiverName, chữ ký, ảnh, lat, lng)
+  GW -> POD : POST /proof-of-delivery
+  activate POD
+  POD -> OS : Upload chữ ký, ảnh
+  OS --> POD : URL
+  POD -> POD : INSERT delivery_proof (code UNIQUE)\n+ outbox(DeliveryProofSubmitted)
+  POD --> App : 201
+  deactivate POD
+  POD ->> MQ : DeliveryProofSubmitted {code, deliveredAt, proofId}
+  par
+    MQ ->> S : DeliveryProofSubmitted
+    S -> S : OUT_FOR_DELIVERY → DELIVERED (hoàn tất)
+  else
+    MQ ->> T : DeliveryProofSubmitted
+    T -> T : INSERT tracking_event (DELIVERED)
+  else
+    MQ ->> N : DeliveryProofSubmitted
+    N -> N : SMS khách gửi "Đơn {code} đã giao thành công"
+  end
+else Người nhận từ chối
+  R -> DR : Từ chối nhận
+  DR -> App : Chọn "Giao thất bại", lý do REFUSED
+  App -> GW : POST /api/tracking-events\n{code, eventType: DELIVERY_FAILED, reason: REFUSED}
+  GW -> T : POST /tracking-events
+  T -> T : INSERT tracking_event + incident (TU_CHOI_NHAN)
+  T ->> MQ : TrackingEventRecorded (DELIVERY_FAILED)\n+ IncidentReported
+  MQ ->> S : OUT_FOR_DELIVERY → RETURNING
+  MQ ->> N : Báo khách gửi và điều phối viên
+  note over S : Điều phối viên tạo phân công type RETURN\n(lặp lại giai đoạn 2)
+end
+@enduml

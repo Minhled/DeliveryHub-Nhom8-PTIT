@@ -1,0 +1,47 @@
+@startuml seq-04-tra-cuu-va-huy
+title Luồng phụ: Người nhận tra cứu công khai, khách gửi hủy đơn
+autonumber
+skinparam sequenceMessageAlign center
+actor "Người nhận" as R
+actor "Khách gửi" as C
+participant "API Gateway" as GW
+participant "Tracking" as T
+participant "Shipment" as S
+queue "RabbitMQ" as MQ
+participant "Dispatch" as D
+participant "Notification" as N
+== Tra cứu công khai (không đăng nhập) ==
+R -> GW : GET /api/shipments/{code}/tracking
+GW -> GW : Không yêu cầu JWT, giới hạn số request theo IP
+GW -> T : GET /tracking/{code}
+T -> T : SELECT tracking_events WHERE shipment_code = code
+alt Có dữ liệu
+  T --> R : 200 [{eventType, description, locationText, occurredAt}]
+  note right : Không trả actor_id, lat/lng,\nsố điện thoại
+else Mã không tồn tại
+  T --> R : 404
+end
+== Khách gửi hủy đơn ==
+C -> GW : POST /api/shipments/{code}/cancel {reason}
+GW -> S : POST /shipments/{code}/cancel (sender_id từ JWT)
+activate S
+alt reason rỗng
+  S --> C : 400 "Vui lòng nhập lý do hủy" (BR-02)
+else Không phải chủ đơn
+  S --> C : 403 (BR-01)
+else status thuộc {PICKED_UP, IN_TRANSIT, OUT_FOR_DELIVERY,\nDELIVERED, RETURNING, RETURNED, CANCELLED}
+  S --> C : 409 "Đơn đã được lấy, không thể hủy" (BR-03)
+else Hợp lệ (CREATED, CONFIRMED, ASSIGNED)
+  S -> S : status = CANCELLED, lưu cancel_reason\n+ outbox(ShipmentCancelled)
+  S --> C : 200
+  S ->> MQ : ShipmentCancelled {code, reason}
+  par
+    MQ ->> D : ShipmentCancelled
+    D -> D : job = CLOSED, hủy assignment đang mở
+  else
+    MQ ->> N : ShipmentCancelled
+    N -> N : Báo khách, báo tài xế nếu đã phân công
+  end
+end
+deactivate S
+@enduml

@@ -1,0 +1,69 @@
+@startuml kien-truc
+skinparam componentStyle rectangle
+left to right direction
+title Kiến trúc tổng thể - Hệ thống giao nhận (Microservices)
+actor "Khách gửi" as Sender
+actor "Điều phối /\nQuản trị" as Staff
+actor "Tài xế" as Driver
+actor "Người nhận" as Receiver
+rectangle "Client" {
+  component "Web khách gửi" as WebSender
+  component "Web điều phối, quản trị" as WebAdmin
+  component "App tài xế" as AppDriver
+  component "Trang tra cứu công khai" as WebPublic
+}
+component "API Gateway\n(định tuyến, xác thực JWT)" as GW
+rectangle "Microservices" {
+  component "Identity Service" as Identity
+  component "Shipment Service" as Shipment
+  component "Pricing Service" as Pricing
+  component "Driver Service" as DriverSvc
+  component "Dispatch Service" as Dispatch
+  component "Tracking Service" as Tracking
+  component "Proof of Delivery Service" as POD
+  component "Notification Service" as Notify
+}
+queue "Message Broker\n(RabbitMQ)" as MQ
+database "identity_db" as DB1
+database "shipment_db" as DB2
+database "pricing_db" as DB3
+database "driver_db" as DB4
+database "dispatch_db" as DB5
+database "tracking_db" as DB6
+database "pod_db" as DB7
+database "notification_db" as DB8
+storage "Object Storage\n(ảnh, chữ ký)" as S3
+cloud "Dịch vụ SMS/Email" as SMS
+Sender --> WebSender
+Staff --> WebAdmin
+Driver --> AppDriver
+Receiver --> WebPublic
+WebSender --> GW
+WebAdmin --> GW
+AppDriver --> GW
+WebPublic --> GW
+GW --> Identity : REST
+GW --> Shipment : REST
+GW --> Pricing : REST
+GW --> DriverSvc : REST
+GW --> Dispatch : REST
+GW --> Tracking : REST
+GW --> POD : REST
+Shipment --> Pricing : REST (tính phí khi tạo đơn)
+Dispatch --> DriverSvc : REST (tìm tài xế rảnh)
+Shipment ..> MQ : pub/sub
+Dispatch ..> MQ : pub/sub
+Tracking ..> MQ : pub/sub
+POD ..> MQ : publish
+Notify ..> MQ : subscribe
+Identity --> DB1
+Shipment --> DB2
+Pricing --> DB3
+DriverSvc --> DB4
+Dispatch --> DB5
+Tracking --> DB6
+POD --> DB7
+POD --> S3
+Notify --> DB8
+Notify --> SMS
+@enduml

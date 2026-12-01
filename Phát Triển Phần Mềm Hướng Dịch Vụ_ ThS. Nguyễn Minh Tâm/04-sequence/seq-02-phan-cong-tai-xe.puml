@@ -1,0 +1,59 @@
+@startuml seq-02-phan-cong-tai-xe
+title Giai đoạn 2: Dispatch chọn tài xế → tài xế chấp nhận / từ chối
+autonumber
+skinparam sequenceMessageAlign center
+actor "Điều phối viên" as OP
+actor "Tài xế" as DR
+participant "API Gateway" as GW
+participant "Dispatch" as D
+participant "Driver" as DS
+queue "RabbitMQ" as MQ
+participant "Shipment" as S
+participant "Tracking" as T
+participant "Notification" as N
+== Chọn tài xế (REST đồng bộ) ==
+OP -> GW : GET /api/dispatch/jobs?status=WAITING
+GW -> D : GET /jobs?status=WAITING
+D --> OP : Danh sách đơn chờ (đọc từ shipment_jobs, không gọi Shipment)
+OP -> GW : Chọn đơn, xem tài xế phù hợp
+GW -> D : GET /jobs/{id}/candidates
+D -> DS : GET /drivers?status=AVAILABLE&near=lat,lng&minLoad=kg
+DS --> D : Danh sách tài xế rảnh, gần, xe đủ tải
+D --> OP : Gợi ý tài xế
+OP -> GW : POST /api/dispatch/assignments\n{shipmentId, driverId, type: PICKUP}
+GW -> D : POST /assignments
+activate D
+D -> D : INSERT assignment (PENDING_ACCEPT)\n+ outbox(AssignmentCreated)
+D --> OP : 201 {assignmentId, status: PENDING_ACCEPT}
+deactivate D
+D ->> MQ : AssignmentCreated {assignmentId, driverId, code, pickupAddress}
+MQ ->> N : AssignmentCreated
+N -> DR : Push "Bạn có đơn mới {code}"
+== Tài xế phản hồi ==
+DR -> GW : PATCH /api/dispatch/assignments/{id}\n{action: ACCEPT | REJECT, reason}
+GW -> D : PATCH /assignments/{id}
+activate D
+alt Chấp nhận
+  D -> D : status = ACCEPTED, job = ASSIGNED\n+ outbox(DriverAssigned)
+  D --> DR : 200
+  D ->> MQ : DriverAssigned {shipmentId, code, driverId, driverName, phone}
+  par
+    MQ ->> S : DriverAssigned
+    S -> S : CONFIRMED → ASSIGNED
+  else
+    MQ ->> T : DriverAssigned
+    T -> T : INSERT tracking_event (ASSIGNED)
+  else
+    MQ ->> N : DriverAssigned
+    N -> N : SMS khách "Tài xế {tên} sẽ tới lấy hàng"
+  end
+else Từ chối
+  D -> D : status = REJECTED, lưu reason\njob vẫn WAITING\n+ outbox(AssignmentRejected)
+  D --> DR : 200
+  D ->> MQ : AssignmentRejected {code, driverId, reason}
+  MQ ->> N : AssignmentRejected
+  N -> OP : Push "Tài xế từ chối đơn {code}, chọn người khác"
+  note over S : Shipment không nhận sự kiện nào,\nđơn vẫn CONFIRMED
+end
+deactivate D
+@enduml

@@ -20,12 +20,16 @@ docs/README_TRIEN_KHAI.md
 frontend/index.html
 src/ApiGateway/ApiGateway.csproj
 src/ApiGateway/Program.cs
+src/ApiGateway/Properties/launchSettings.json
+src/ApiGateway/appsettings.Development.json
 src/ApiGateway/appsettings.json
 src/PricingService/Controllers/PricingController.cs
 src/PricingService/Models/PricingRequest.cs
 src/PricingService/Models/PricingResponse.cs
 src/PricingService/PricingService.csproj
 src/PricingService/Program.cs
+src/PricingService/Properties/launchSettings.json
+src/PricingService/appsettings.Development.json
 src/PricingService/appsettings.json
 src/ShipmentService/Controllers/ShipmentsController.cs
 src/ShipmentService/Controllers/WorkflowController.cs
@@ -35,5 +39,7 @@ src/ShipmentService/Models/PricingQuoteResponse.cs
 src/ShipmentService/Models/Shipment.cs
 src/ShipmentService/Models/WorkflowEntities.cs
 src/ShipmentService/Program.cs
+src/ShipmentService/Properties/launchSettings.json
 src/ShipmentService/ShipmentService.csproj
+src/ShipmentService/appsettings.Development.json
 src/ShipmentService/appsettings.json

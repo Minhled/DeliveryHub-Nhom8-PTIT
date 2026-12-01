@@ -1,0 +1,36 @@
+.gitignore
+CHAY_DEMO.ps1
+DeliveryHub.sln
+KIEM_KE_VA_KE_HOACH.md
+frontend/index.html
+docs/README_TRIEN_KHAI.md
+src/ApiGateway/ApiGateway.csproj
+src/ApiGateway/Program.cs
+src/ApiGateway/appsettings.json
+src/PricingService/Controllers/PricingController.cs
+src/PricingService/Models/PricingRequest.cs
+src/PricingService/Models/PricingResponse.cs
+src/PricingService/PricingService.csproj
+src/PricingService/Program.cs
+src/PricingService/appsettings.json
+src/ShipmentService/Controllers/ShipmentsController.cs
+src/ShipmentService/Controllers/WorkflowController.cs
+src/ShipmentService/Data/ShipmentDbContext.cs
+src/ShipmentService/Models/CreateShipmentRequest.cs
+src/ShipmentService/Models/PricingQuoteResponse.cs
+src/ShipmentService/Models/Shipment.cs
+src/ShipmentService/Models/WorkflowEntities.cs
+src/ShipmentService/ShipmentService.csproj
+src/ShipmentService/Program.cs
+src/ShipmentService/appsettings.json
+Phát Triển Phần Mềm Hướng Dịch Vụ_ ThS. Nguyễn Minh Tâm/01-use-case/use-case-tong-quat.puml
+Phát Triển Phần Mềm Hướng Dịch Vụ_ ThS. Nguyễn Minh Tâm/02-service-map/kien-truc.puml
+Phát Triển Phần Mềm Hướng Dịch Vụ_ ThS. Nguyễn Minh Tâm/02-service-map/service-map.puml
+Phát Triển Phần Mềm Hướng Dịch Vụ_ ThS. Nguyễn Minh Tâm/03-erd/erd-tung-service.puml
+Phát Triển Phần Mềm Hướng Dịch Vụ_ ThS. Nguyễn Minh Tâm/03-erd/trang-thai-shipment.puml
+Phát Triển Phần Mềm Hướng Dịch Vụ_ ThS. Nguyễn Minh Tâm/04-sequence/seq-01-tao-van-don.puml
+Phát Triển Phần Mềm Hướng Dịch Vụ_ ThS. Nguyễn Minh Tâm/04-sequence/seq-02-phan-cong-tai-xe.puml
+Phát Triển Phần Mềm Hướng Dịch Vụ_ ThS. Nguyễn Minh Tâm/04-sequence/seq-03-hanh-trinh-va-giao-hang.puml
+Phát Triển Phần Mềm Hướng Dịch Vụ_ ThS. Nguyễn Minh Tâm/04-sequence/seq-04-tra-cuu-va-huy.puml
+Phát Triển Phần Mềm Hướng Dịch Vụ_ ThS. Nguyễn Minh Tâm/05-deployment/deployment-demo.puml
+Phát Triển Phần Mềm Hướng Dịch Vụ_ ThS. Nguyễn Minh Tâm/05-deployment/deployment-mo-rong.puml

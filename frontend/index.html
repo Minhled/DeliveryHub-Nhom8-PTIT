@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DeliveryHub - Demo</title><style>
+*{box-sizing:border-box}body{font:15px Arial,sans-serif;background:#f3f6fb;margin:0;color:#172033}
+header{background:#152b4a;color:#fff;padding:22px max(20px,calc((100% - 1100px)/2))}
+main{max-width:1100px;margin:24px auto;padding:0 18px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+section{background:#fff;padding:20px;border-radius:12px;box-shadow:0 3px 15px #14213d12}
+h2{margin-top:0}label{display:block;margin:10px 0 5px}input,select,textarea{width:100%;padding:10px;border:1px solid #ccd4e0;border-radius:7px}
+button{background:#1769d2;color:white;border:0;padding:11px 16px;border-radius:7px;cursor:pointer;margin-top:12px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#101827;color:#c5f4d2;padding:12px;border-radius:8px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+</style></head><body><header><h1>DeliveryHub</h1><div>Hệ thống giao nhận và theo dõi đơn hàng – bản demo</div></header>
+<main><div class="grid">
+<section><h2>Tạo vận đơn</h2><form id="create">
+<label>Người gửi</label><input name="senderName" required value="Nguyen Van A">
+<label>SĐT người gửi</label><input name="senderPhone" required value="0900000001">
+<label>Địa chỉ lấy hàng</label><input name="pickupAddress" required value="12 Nguyen Trai, Nha Trang">
+<label>Người nhận</label><input name="recipientName" required value="Tran Thi B">
+<label>SĐT người nhận</label><input name="recipientPhone" required value="0900000002">
+<label>Địa chỉ giao</label><input name="deliveryAddress" required value="25 Le Loi, Nha Trang">
+<label>Khoảng cách (km)</label><input name="distanceKm" type="number" min="1" value="8" required>
+<label>Khối lượng (kg)</label><input name="weightKg" type="number" min="0.1" step="0.1" value="7" required>
+<label><input name="isExpress" type="checkbox" style="width:auto"> Giao nhanh</label>
+<button>Tạo vận đơn</button></form><pre id="createResult">Kết quả sẽ hiển thị tại đây.</pre></section>
+<section><h2>Tra cứu vận đơn</h2><label>Mã vận đơn</label><input id="code" placeholder="DH..."><button id="lookup">Tra cứu</button><button id="events">Xem hành trình</button><pre id="lookupResult">Chưa có dữ liệu.</pre></section>
+<section><h2>Quản lý tài xế demo</h2><form id="driver"><label>Họ tên</label><input name="fullName" required><label>Số điện thoại</label><input name="phone" required><label>Biển số xe</label><input name="vehiclePlate"></form><button id="addDriver">Thêm tài xế</button><button id="listDrivers">Danh sách tài xế</button><pre id="driverResult"></pre></section>
+<section><h2>Điều phối & cập nhật</h2><label>Mã vận đơn</label><input id="workflowCode" placeholder="DH..."><label>Driver ID</label><input id="driverId" placeholder="UUID tài xế"><button id="assign">Phân công</button><label>Assignment ID</label><input id="assignmentId" placeholder="UUID phân công"><button id="accept">Tài xế nhận</button><label>Sự kiện hành trình</label><select id="eventType"><option>PICKED_UP</option><option>IN_TRANSIT</option><option>OUT_FOR_DELIVERY</option><option>DELIVERY_FAILED</option><option>RETURNED</option></select><button id="updateEvent">Cập nhật</button><pre id="workflowResult"></pre></section>
+</div></main>
+<script>
+const api='http://localhost:5000/api'; const show=(id,x)=>document.getElementById(id).textContent=JSON.stringify(x,null,2);
+document.getElementById('create').onsubmit=async e=>{e.preventDefault();let f=new FormData(e.target),o=Object.fromEntries(f);o.distanceKm=+o.distanceKm;o.weightKg=+o.weightKg;o.isExpress=f.has('isExpress');let r=await fetch(api+'/shipments',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)});let j=await r.json();show('createResult',{status:r.status,data:j});if(j.trackingCode){document.getElementById('code').value=j.trackingCode;document.getElementById('workflowCode').value=j.trackingCode}};
+document.getElementById('lookup').onclick=async()=>{let c=document.getElementById('code').value;let r=await fetch(api+'/shipments/'+encodeURIComponent(c));show('lookupResult',{status:r.status,data:await r.json()})};
+document.getElementById('events').onclick=async()=>{let c=document.getElementById('code').value;let r=await fetch(api+'/workflow/shipments/'+encodeURIComponent(c)+'/tracking');show('lookupResult',{status:r.status,data:await r.json()})};
+document.getElementById('addDriver').onclick=async()=>{let f=new FormData(document.getElementById('driver')),o=Object.fromEntries(f);let r=await fetch(api+'/workflow/drivers',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)});show('driverResult',{status:r.status,data:await r.json()})};
+document.getElementById('listDrivers').onclick=async()=>{let r=await fetch(api+'/workflow/drivers');show('driverResult',await r.json())};
+document.getElementById('assign').onclick=async()=>{let c=document.getElementById('workflowCode').value,id=document.getElementById('driverId').value;let r=await fetch(api+'/workflow/shipments/'+encodeURIComponent(c)+'/assign',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({driverId:id})});let j=await r.json();if(j.id)document.getElementById('assignmentId').value=j.id;show('workflowResult',{status:r.status,data:j})};
+document.getElementById('accept').onclick=async()=>{let id=document.getElementById('assignmentId').value;let r=await fetch(api+'/workflow/assignments/'+id+'/respond',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({accept:true})});show('workflowResult',{status:r.status,data:await r.json()})};
+document.getElementById('updateEvent').onclick=async()=>{let c=document.getElementById('workflowCode').value,t=document.getElementById('eventType').value;let r=await fetch(api+'/workflow/shipments/'+encodeURIComponent(c)+'/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({eventType:t,description:'Cập nhật từ giao diện demo',locationText:null})});show('workflowResult',{status:r.status,data:await r.json()})};
+</script></body></html>

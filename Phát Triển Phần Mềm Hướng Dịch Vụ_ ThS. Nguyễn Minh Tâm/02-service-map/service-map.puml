@@ -1,0 +1,31 @@
+@startuml service-map
+skinparam componentStyle rectangle
+title Service Map - Ai gọi ai, ai phát sự kiện gì
+component "Shipment" as Shipment
+component "Pricing" as Pricing
+component "Driver" as DriverSvc
+component "Dispatch" as Dispatch
+component "Tracking" as Tracking
+component "Proof of Delivery" as POD
+component "Notification" as Notify
+component "Identity" as Identity
+Shipment -[#blue,bold]-> Pricing : REST\nPOST /shipping-quotes
+Dispatch -[#blue,bold]-> DriverSvc : REST\nGET /drivers?status=available
+Shipment .[#green].> Dispatch : ShipmentConfirmed
+Shipment .[#green].> Dispatch : ShipmentCancelled
+Dispatch .[#green].> Shipment : DriverAssigned
+Dispatch .[#green].> Tracking : DriverAssigned
+Tracking .[#green].> Shipment : TrackingEventRecorded
+POD .[#green].> Shipment : DeliveryProofSubmitted
+POD .[#green].> Tracking : DeliveryProofSubmitted
+Shipment .[#gray].> Notify : (mọi sự kiện\nđổi trạng thái)
+Dispatch .[#gray].> Notify : DriverAssigned,\nAssignmentRejected
+Tracking .[#gray].> Notify : TrackingEventRecorded,\nIncidentReported
+legend right
+  Nét liền xanh dương: REST đồng bộ
+  Nét đứt xanh lá: sự kiện qua RabbitMQ
+  Nét đứt xám: sự kiện Notification lắng nghe
+  Identity: chỉ cấp token, Gateway kiểm tra token,
+  các service không gọi Identity trong luồng nghiệp vụ
+endlegend
+@enduml

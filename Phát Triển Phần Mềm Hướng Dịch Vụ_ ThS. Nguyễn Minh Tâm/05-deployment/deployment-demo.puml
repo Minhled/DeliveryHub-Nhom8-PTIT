@@ -1,0 +1,79 @@
+@startuml deployment-demo
+title Deployment - Môi trường demo / bảo vệ (Docker Compose, 1 máy chủ)
+skinparam nodesep 20
+skinparam ranksep 30
+node "Máy khách gửi /\nđiều phối / quản trị" as PC <<device>> {
+  artifact "Trình duyệt" as Browser
+}
+node "Điện thoại tài xế" as Phone <<device>> {
+  artifact "App tài xế\n(PWA)" as DriverApp
+}
+node "Điện thoại người nhận" as Phone2 <<device>> {
+  artifact "Trình duyệt\n(trang tra cứu)" as PublicBrowser
+}
+node "Máy chủ Linux\n(Docker Engine)" as Host <<server>> {
+  frame "mạng public\n(chỉ mở cổng 80/443)" as NetPublic {
+    node "web" <<container>> {
+      artifact "Frontend tĩnh\n(Nginx)" as FE
+    }
+    node "api-gateway" <<container>> {
+      artifact "API Gateway\n:8080" as GW
+    }
+  }
+  frame "mạng internal (không mở ra ngoài)" as NetInternal {
+    node "identity-svc" <<container>> as C1
+    node "shipment-svc" <<container>> as C2
+    node "pricing-svc" <<container>> as C3
+    node "driver-svc" <<container>> as C4
+    node "dispatch-svc" <<container>> as C5
+    node "tracking-svc" <<container>> as C6
+    node "pod-svc" <<container>> as C7
+    node "notification-svc" <<container>> as C8
+    node "rabbitmq" <<container>> {
+      queue "RabbitMQ\n:5672" as MQ
+    }
+    node "postgres" <<container>> {
+      database "identity_db" as D1
+      database "shipment_db" as D2
+      database "pricing_db" as D3
+      database "driver_db" as D4
+      database "dispatch_db" as D5
+      database "tracking_db" as D6
+      database "pod_db" as D7
+      database "notification_db" as D8
+    }
+    node "minio" <<container>> {
+      storage "Object Storage\n(ảnh, chữ ký)" as S3
+    }
+  }
+}
+cloud "Dịch vụ SMS/Email\n(demo: Mailpit / SMS giả lập)" as SMS
+Browser --> FE : HTTPS
+Browser --> GW : HTTPS /api/*
+DriverApp --> GW : HTTPS /api/*
+PublicBrowser --> GW : HTTPS /api/shipments/{code}/tracking
+GW --> C1 : HTTP
+GW --> C2 : HTTP
+GW --> C3 : HTTP
+GW --> C4 : HTTP
+GW --> C5 : HTTP
+GW --> C6 : HTTP
+GW --> C7 : HTTP
+C2 --> C3 : HTTP (tính phí)
+C5 --> C4 : HTTP (tài xế rảnh)
+C2 ..> MQ : AMQP
+C5 ..> MQ : AMQP
+C6 ..> MQ : AMQP
+C7 ..> MQ : AMQP
+C8 ..> MQ : AMQP
+C1 --> D1 : TCP 5432
+C2 --> D2
+C3 --> D3
+C4 --> D4
+C5 --> D5
+C6 --> D6
+C7 --> D7
+C8 --> D8
+C7 --> S3 : S3 API
+C8 --> SMS : HTTPS
+@enduml

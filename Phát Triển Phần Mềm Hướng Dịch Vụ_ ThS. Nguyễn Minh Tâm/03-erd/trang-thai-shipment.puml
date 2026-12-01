@@ -1,0 +1,24 @@
+@startuml trang-thai-shipment
+title Máy trạng thái Shipment (chỉ Shipment Service được đổi)
+hide empty description
+[*] --> CREATED : Khách tạo vận đơn\n(đã có phí từ Pricing)
+CREATED --> CONFIRMED : Khách xác nhận phí
+CONFIRMED --> ASSIGNED : DriverAssigned
+ASSIGNED --> PICKED_UP : TrackingEvent PICKED_UP
+PICKED_UP --> IN_TRANSIT : TrackingEvent IN_TRANSIT
+IN_TRANSIT --> OUT_FOR_DELIVERY : TrackingEvent OUT_FOR_DELIVERY
+OUT_FOR_DELIVERY --> DELIVERED : DeliveryProofSubmitted
+OUT_FOR_DELIVERY --> RETURNING : DELIVERY_FAILED\n(người nhận từ chối)
+RETURNING --> RETURNED : Giao trả người gửi
+CREATED --> CANCELLED : Khách hủy (có lý do)
+CONFIRMED --> CANCELLED : Khách hủy (có lý do)
+ASSIGNED --> CANCELLED : Khách hủy (có lý do)
+DELIVERED --> [*]
+RETURNED --> [*]
+CANCELLED --> [*]
+note right of PICKED_UP
+  Ranh giới BR-03:
+  từ đây trở đi
+  không được hủy
+end note
+@enduml

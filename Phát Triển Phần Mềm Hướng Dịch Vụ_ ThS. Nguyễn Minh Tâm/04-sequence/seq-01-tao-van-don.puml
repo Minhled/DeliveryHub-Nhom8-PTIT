@@ -1,0 +1,56 @@
+@startuml seq-01-tao-van-don
+title Giai đoạn 1: Khách tạo vận đơn → Pricing tính phí → Shipment xác nhận
+autonumber
+skinparam sequenceMessageAlign center
+actor "Khách gửi" as C
+participant "Web khách gửi" as Web
+participant "API Gateway" as GW
+participant "Shipment" as S
+participant "Pricing" as P
+database "shipment_db" as SDB
+queue "RabbitMQ" as MQ
+participant "Dispatch" as D
+participant "Notification" as N
+== Tạo vận đơn (REST đồng bộ) ==
+C -> Web : Nhập người nhận, địa chỉ, kiện hàng
+Web -> GW : POST /api/shipments\n(JWT, không gửi phí)
+GW -> GW : Kiểm tra JWT, lấy sender_id từ token
+GW -> S : POST /shipments
+activate S
+S -> S : Kiểm tra dữ liệu (địa chỉ, khối lượng > 0)
+S -> P : POST /shipping-quotes\n(tuyến, khối lượng, loại dịch vụ)
+activate P
+alt Pricing trả lời trong thời gian chờ
+  P --> S : 200 {fee: 35000}
+  deactivate P
+  S -> SDB : INSERT shipment (CREATED, fee, snapshot địa chỉ)\n+ packages
+  S --> GW : 201 {code, fee, status: CREATED}
+  GW --> Web : 201
+  Web --> C : Hiển thị mã đơn và phí
+else Pricing lỗi hoặc quá thời gian
+  P --> S : timeout / 5xx
+  S --> GW : 503 "Chưa tính được phí, thử lại sau"
+  GW --> Web : 503
+end
+deactivate S
+== Khách xác nhận (REST đồng bộ) ==
+C -> Web : Đồng ý phí, bấm Xác nhận
+Web -> GW : POST /api/shipments/{code}/confirm
+GW -> S : POST /shipments/{code}/confirm
+activate S
+S -> SDB : BEGIN\nUPDATE status = CONFIRMED\nINSERT outbox(ShipmentConfirmed)\nCOMMIT
+S --> GW : 200 {status: CONFIRMED}
+deactivate S
+GW --> Web : 200
+Web --> C : "Đơn đã xác nhận, đang chờ tài xế"
+== Phát sự kiện (bất đồng bộ) ==
+S ->> MQ : ShipmentConfirmed\n{shipmentId, code, pickupAddress, lat, lng, totalWeight}
+par
+  MQ ->> D : ShipmentConfirmed
+  D -> D : Đã xử lý event này chưa? (processed_events)
+  D -> D : INSERT shipment_jobs (WAITING)
+else
+  MQ ->> N : ShipmentConfirmed
+  N -> N : Gửi SMS "Đơn {code} đã tạo" cho khách
+end
+@enduml

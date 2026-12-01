@@ -1,9 +1,23 @@
 .gitignore
 CHAY_DEMO.ps1
 DeliveryHub.sln
+FILE_INDEX.txt
 KIEM_KE_VA_KE_HOACH.md
-frontend/index.html
+Phát Triển Phần Mềm Hướng Dịch Vụ_ ThS. Nguyễn Minh Tâm/01-use-case/use-case-tong-quat.puml
+Phát Triển Phần Mềm Hướng Dịch Vụ_ ThS. Nguyễn Minh Tâm/02-service-map/kien-truc.puml
+Phát Triển Phần Mềm Hướng Dịch Vụ_ ThS. Nguyễn Minh Tâm/02-service-map/service-map.puml
+Phát Triển Phần Mềm Hướng Dịch Vụ_ ThS. Nguyễn Minh Tâm/03-erd/erd-tung-service.puml
+Phát Triển Phần Mềm Hướng Dịch Vụ_ ThS. Nguyễn Minh Tâm/03-erd/trang-thai-shipment.puml
+Phát Triển Phần Mềm Hướng Dịch Vụ_ ThS. Nguyễn Minh Tâm/04-sequence/seq-01-tao-van-don.puml
+Phát Triển Phần Mềm Hướng Dịch Vụ_ ThS. Nguyễn Minh Tâm/04-sequence/seq-02-phan-cong-tai-xe.puml
+Phát Triển Phần Mềm Hướng Dịch Vụ_ ThS. Nguyễn Minh Tâm/04-sequence/seq-03-hanh-trinh-va-giao-hang.puml
+Phát Triển Phần Mềm Hướng Dịch Vụ_ ThS. Nguyễn Minh Tâm/04-sequence/seq-04-tra-cuu-va-huy.puml
+Phát Triển Phần Mềm Hướng Dịch Vụ_ ThS. Nguyễn Minh Tâm/05-deployment/deployment-demo.puml
+Phát Triển Phần Mềm Hướng Dịch Vụ_ ThS. Nguyễn Minh Tâm/05-deployment/deployment-mo-rong.puml
+README.md
+docs/README_ARTIFACTS_PENDING.md
 docs/README_TRIEN_KHAI.md
+frontend/index.html
 src/ApiGateway/ApiGateway.csproj
 src/ApiGateway/Program.cs
 src/ApiGateway/appsettings.json
@@ -20,17 +34,6 @@ src/ShipmentService/Models/CreateShipmentRequest.cs
 src/ShipmentService/Models/PricingQuoteResponse.cs
 src/ShipmentService/Models/Shipment.cs
 src/ShipmentService/Models/WorkflowEntities.cs
-src/ShipmentService/ShipmentService.csproj
 src/ShipmentService/Program.cs
+src/ShipmentService/ShipmentService.csproj
 src/ShipmentService/appsettings.json
-Phát Triển Phần Mềm Hướng Dịch Vụ_ ThS. Nguyễn Minh Tâm/01-use-case/use-case-tong-quat.puml
-Phát Triển Phần Mềm Hướng Dịch Vụ_ ThS. Nguyễn Minh Tâm/02-service-map/kien-truc.puml
-Phát Triển Phần Mềm Hướng Dịch Vụ_ ThS. Nguyễn Minh Tâm/02-service-map/service-map.puml
-Phát Triển Phần Mềm Hướng Dịch Vụ_ ThS. Nguyễn Minh Tâm/03-erd/erd-tung-service.puml
-Phát Triển Phần Mềm Hướng Dịch Vụ_ ThS. Nguyễn Minh Tâm/03-erd/trang-thai-shipment.puml
-Phát Triển Phần Mềm Hướng Dịch Vụ_ ThS. Nguyễn Minh Tâm/04-sequence/seq-01-tao-van-don.puml
-Phát Triển Phần Mềm Hướng Dịch Vụ_ ThS. Nguyễn Minh Tâm/04-sequence/seq-02-phan-cong-tai-xe.puml
-Phát Triển Phần Mềm Hướng Dịch Vụ_ ThS. Nguyễn Minh Tâm/04-sequence/seq-03-hanh-trinh-va-giao-hang.puml
-Phát Triển Phần Mềm Hướng Dịch Vụ_ ThS. Nguyễn Minh Tâm/04-sequence/seq-04-tra-cuu-va-huy.puml
-Phát Triển Phần Mềm Hướng Dịch Vụ_ ThS. Nguyễn Minh Tâm/05-deployment/deployment-demo.puml
-Phát Triển Phần Mềm Hướng Dịch Vụ_ ThS. Nguyễn Minh Tâm/05-deployment/deployment-mo-rong.puml

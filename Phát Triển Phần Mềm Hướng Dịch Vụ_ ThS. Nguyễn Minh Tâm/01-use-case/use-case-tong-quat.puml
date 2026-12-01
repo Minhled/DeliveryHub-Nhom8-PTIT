@@ -1,0 +1,70 @@
+@startuml use-case-tong-quat
+left to right direction
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+title Use Case tổng quát - Hệ thống giao nhận và theo dõi đơn hàng
+
+actor "Người dùng\nđã đăng nhập" as User
+actor "Khách gửi" as Sender
+actor "Nhân viên\nđiều phối" as Dispatcher
+actor "Tài xế" as Driver
+actor "Quản trị viên" as Admin
+actor "Người nhận" as Receiver
+actor "Dịch vụ\nSMS/Email" as Gateway <<hệ thống ngoài>>
+
+Sender --|> User
+Dispatcher --|> User
+Driver --|> User
+Admin --|> User
+
+rectangle "Hệ thống giao nhận" {
+  usecase "Đăng nhập" as UC_Login
+  usecase "Đăng ký tài khoản" as UC_Register
+  usecase "Báo giá cước" as UC_Quote
+  usecase "Tạo vận đơn" as UC_Create
+  usecase "Tính phí" as UC_Fee
+  usecase "Quản lý điểm lấy / điểm giao" as UC_Address
+  usecase "Hủy vận đơn" as UC_Cancel
+  usecase "Tra cứu hành trình" as UC_Track
+  usecase "Phân công tài xế" as UC_Assign
+  usecase "Theo dõi đơn hàng" as UC_Monitor
+  usecase "Xử lý sự cố" as UC_Resolve
+  usecase "Nhận / từ chối phân công" as UC_Accept
+  usecase "Cập nhật trạng thái hành trình" as UC_Update
+  usecase "Báo cáo sự cố" as UC_Report
+  usecase "Xác nhận giao hàng" as UC_Confirm
+  usecase "Lưu bằng chứng giao hàng" as UC_POD
+  usecase "Hoàn hàng về người gửi" as UC_Return
+  usecase "Gửi thông báo" as UC_Notify
+  usecase "Quản lý tài khoản, phân quyền" as UC_Users
+  usecase "Quản lý tài xế, phương tiện" as UC_Drivers
+  usecase "Quản lý bảng giá" as UC_Price
+}
+User --> UC_Login
+Sender --> UC_Register
+Sender --> UC_Quote
+Sender --> UC_Create
+Sender --> UC_Address
+Sender --> UC_Cancel
+Sender --> UC_Track
+Sender --> UC_Report
+Receiver --> UC_Track
+Receiver --> UC_Confirm
+Dispatcher --> UC_Assign
+Dispatcher --> UC_Monitor
+Dispatcher --> UC_Resolve
+Driver --> UC_Accept
+Driver --> UC_Update
+Driver --> UC_Report
+Driver --> UC_Confirm
+Admin --> UC_Users
+Admin --> UC_Drivers
+Admin --> UC_Price
+UC_Create ..> UC_Fee : <<include>>
+UC_Quote ..> UC_Fee : <<include>>
+UC_Confirm ..> UC_POD : <<include>>
+UC_Return .> UC_Confirm : <<extend>>\n(người nhận từ chối)
+Dispatcher --> UC_Return
+UC_Notify .> UC_Update : <<extend>>\n(khi đạt mốc quan trọng)
+UC_Notify -- Gateway
+@enduml
